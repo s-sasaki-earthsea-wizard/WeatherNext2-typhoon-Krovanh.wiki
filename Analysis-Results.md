@@ -8,6 +8,93 @@ Running notes on what the forecasts show, newest first.
 > and
 > [docs/requirements.md](https://github.com/s-sasaki-earthsea-wizard/WeatherNext2-typhoon-Krovanh/blob/main/docs/requirements.md).
 
+# 2026-10-19: shape, clock and the stall, without thresholds
+
+The 10-17 section split each position error into a road (distance to the
+observed path) and a clock (how early or late on it). Two questions
+followed. Dujuan's S-shaped track looks far better to the eye than its km
+error says: can the shape be scored on its own? And can "the storm stalled"
+be defined without a box on the map, a speed limit and a duration?
+
+## Each member's shape and clock, side by side
+
+![Each member's shape against the observed path and its clock on it, three ways of summarising the clock](images/2026-10-19-shape-and-clock.png)
+
+The horizontal axis is the shape: the Chamfer distance between the
+member's track and the observed path, the mean distance from each point of
+one to the nearest point of the other, taken both ways. Nothing is paired
+in time. Both tracks are interpolated first, so a fast storm's sparse
+six-hourly rows do not count against it, and positions past either end of
+the path are left out, since they are timing. The vertical axis is the clock
+on the road, summarised three ways because no one summary serves every
+storm: the median over the forecast, the value at 72 h, and the trend with
+lead time (k - 1 for a member moving along the road at k times the storm's
+speed).
+
+| Member medians | Shape (Chamfer) | Clock, median | Clock trend |
+|---|---|---|---|
+| Krovanh | 113 km | -6.2 h | -0.32 h/h |
+| Dujuan | 82 km | +2.2 h | +0.16 h/h |
+| Peipah | 66 km | +1.3 h | -0.02 h/h |
+
+Shape alone hardly separates the storms. Krovanh's members that end west of
+or inside the observed box are as close in shape as Dujuan's (medians 73
+and 90 km against Dujuan's interquartile range of 61-100 km). The clock
+trend does separate them: every one of Krovanh's 40 members runs slower
+than the storm along the road before the loop, and the other two storms
+centre on zero. So to the eye Dujuan is good because its shape is good, and
+in km it is poor because its clock is half a day fast; both have to be said.
+
+Time-warped alignment (DTW) was tried for both shape and clock and set
+aside: once a member leaves the road, every way of ending the alignment
+makes the clock of its tail drift (ahead if tied to the path's end, late at
+-1 h per hour if not), and restricted to positions on the road it gives the
+same clock as the simpler nearest-point reading.
+
+## Directedness: when the motion stops going anywhere
+
+A stalled storm does not stop; it wanders. Read over a window of six-hourly
+steps the way a drifting Brownian particle is read,
+
+    Pe = |sum of the steps|^2 / sum |step - mean step|^2
+
+compares the net displacement (drift) with the scatter of the steps
+(diffusion): a Péclet number for the track. The scatter is measured from the
+same steps, so no diffusion coefficient is assumed. Two further choices
+would each have added an assumption, so neither is made. The reference is
+not the value a random walk would give but the observed storm's Pe over the
+same window. And no single window is chosen: every window from 18 to 36 h is
+drawn together, as a scalogram.
+
+![Members' directedness against the storm's at the same time, by window length](images/2026-10-19-directedness.png)
+
+Red means the members moved less directedly than the storm at that moment,
+blue more.
+
+* **Krovanh**: blue up to the morning of 09-04, red from the evening of
+  09-04 on, at every window length (28 of 30 cells, a median 69% of members
+  below the storm). The storm stalled on 09-04 while the members kept
+  going; they slowed once it had started to move again.
+* **Dujuan**: close to the storm throughout. The best-matching shift of the
+  members' curve is 12-18 h early, the same half day as its clock; the few
+  red cells sit at the turn on 09-19 and 09-20.
+* **Peipah**: the members wander more than the storm on its very straight
+  approach from the south (09-03 to 09-04). Its tropical phase is too short
+  for a matching shift at windows of a day or more.
+
+What it cannot tell apart: a stall and a loop both lower the ratio, one by
+shrinking the net displacement, the other by turning it round.
+
+This measure replaces an earlier, box-and-speed definition of a stall that
+had suggested "members that pass straight through disappear after
+formation". Under the directedness measure that does not reproduce: the old
+rule counted slow but straight motion as a stall. The definition is
+committed before more Krovanh members are run, so that they test it.
+
+The code for this section is in
+[PR #20](https://github.com/s-sasaki-earthsea-wizard/WeatherNext2-typhoon-Krovanh/pull/20)
+(`make compare-storms`).
+
 # 2026-10-17: Krovanh and two control storms
 
 ## What was run
